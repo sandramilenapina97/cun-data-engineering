@@ -1,0 +1,46 @@
+name: cun-github
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: pipeline
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      POSTGRES_DB: github
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pipeline -d github"]
+      interval: 5s
+      retries: 20
+  extractor:
+    build:
+      context: .
+      target: extractor
+    image: cun-extractor:local
+    command: ["python","-c","import extract"]
+  airflow:
+    build:
+      context: .
+      target: airflow
+    command: standalone
+    depends_on:
+      postgres:
+        condition: service_healthy
+      extractor:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://pipeline:${DB_PASSWORD}@postgres/github
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ./data:/data
+      - ./secrets:/secrets:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - "${DOCKER_GID:-0}"
+volumes:
+  postgres:

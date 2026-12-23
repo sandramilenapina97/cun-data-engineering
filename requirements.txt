@@ -1,0 +1,4 @@
+pgserver==0.1.4
+psycopg[binary]==3.3.11
+google-auth-oauthlib==1.6.0
+requests==2.34.2

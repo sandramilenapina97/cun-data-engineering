@@ -1,0 +1,9 @@
+.deps/
+.env
+secrets/
+data/
+__pycache__/
+*.zip
+*.log
+.venv/
+repositories.json
